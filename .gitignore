@@ -9,6 +9,7 @@
 # In-place edit leftovers
 *.bak
 *.bak-*
+*.before-*
 *.save
 *.removed
 *.disabled.bak
