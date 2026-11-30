@@ -56,16 +56,36 @@
 
 - media:
     - Jellyfin:
-        href: http://10.0.20.2:8096
+        href: http://media-host.home.arpa:8096
         icon: jellyfin.png
         description: Media server
         widget:
           type: jellyfin
-          url: http://10.0.20.2:8096
+          url: http://media-host.home.arpa:8096
           key: "{{HOMEPAGE_VAR_JELLYFIN_KEY}}"
           version: 2
           enableBlocks: true
           enableNowPlaying: true
+    - Jellyseerr:
+        href: http://media-host.home.arpa:5055
+        icon: jellyseerr.png
+        description: Media requests
+    - qBittorrent:
+        href: http://media-host.home.arpa:8082
+        icon: qbittorrent.png
+        description: Downloads
+    - Radarr:
+        href: http://media-host.home.arpa:7878
+        icon: radarr.png
+    - Sonarr:
+        href: http://media-host.home.arpa:8989
+        icon: sonarr.png
+    - Prowlarr:
+        href: http://media-host.home.arpa:9696
+        icon: prowlarr.png
+    - Bazarr:
+        href: http://media-host.home.arpa:6767
+        icon: bazarr.png
 
 - home:
     - Home Assistant:
@@ -82,6 +102,6 @@
         icon: node-red.png
         description: Automation flows
     - Frigate:
-        href: http://10.0.30.135:5000
+        href: http://media-host.home.arpa:5000
         icon: frigate.png
         description: Camera NVR / motion detection

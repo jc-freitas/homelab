@@ -35,7 +35,7 @@ http://homebox.home.arpa {
 
 http://jellyfin.home.arpa {
 	import lan
-	reverse_proxy 10.0.20.2:8096
+	reverse_proxy media-host.home.arpa:8096
 }
 
 http://immich.home.arpa {

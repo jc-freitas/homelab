@@ -1,0 +1,72 @@
+name: media-stack
+
+services:
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ${MEDIA_APPDATA_DIR:?set MEDIA_APPDATA_DIR}/radarr:/config
+      - ${MEDIA_DIR:?set MEDIA_DIR}:/data
+    ports:
+      - "${MEDIA_HOST_IP:-127.0.0.1}:7878:7878"
+    restart: unless-stopped
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ${MEDIA_APPDATA_DIR:?set MEDIA_APPDATA_DIR}/sonarr:/config
+      - ${MEDIA_DIR:?set MEDIA_DIR}:/data
+    ports:
+      - "${MEDIA_HOST_IP:-127.0.0.1}:8989:8989"
+    restart: unless-stopped
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+    volumes:
+      - ${MEDIA_APPDATA_DIR:?set MEDIA_APPDATA_DIR}/prowlarr:/config
+    ports:
+      - "${MEDIA_HOST_IP:-127.0.0.1}:9696:9696"
+    restart: unless-stopped
+
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+    volumes:
+      - ${MEDIA_APPDATA_DIR:?set MEDIA_APPDATA_DIR}/bazarr:/config
+      - ${MEDIA_DIR:?set MEDIA_DIR}:/data
+    ports:
+      - "${MEDIA_HOST_IP:-127.0.0.1}:6767:6767"
+    restart: unless-stopped
+
+  jellyseerr:
+    image: ghcr.io/fallenbagel/jellyseerr:latest
+    container_name: jellyseerr
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+    volumes:
+      - ${MEDIA_APPDATA_DIR:?set MEDIA_APPDATA_DIR}/jellyseerr:/app/config
+    ports:
+      - "${MEDIA_HOST_IP:-127.0.0.1}:5055:5055"
+    restart: unless-stopped
