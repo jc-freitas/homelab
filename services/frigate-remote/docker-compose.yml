@@ -1,11 +1,4 @@
-# Runs on the PC, not the server: the Pi Zero 2W only encodes and the i5-7200U
-# has no headroom to detect. CPU detector -- the GPU is AMD, and Frigate has no
-# ROCm one.
-#
-# The config bind has to be a local C: path: given a network drive, Docker Desktop
-# mounts an empty directory instead. Not :ro either -- the UI rewrites it to save
-# zones, so UI edits have to be copied back into ./config/config.yml.
-
+name: frigate-remote
 services:
   frigate:
     container_name: frigate
@@ -13,16 +6,30 @@ services:
     restart: unless-stopped
     shm_size: 256mb
     env_file:
-      - ${USERPROFILE}\docker-volumes\frigate-remote\.env   # FRIGATE_MQTT_PASSWORD
+      - ./.env
+    environment:
+      LIBVA_DRIVER_NAME: radeonsi
+    devices:
+      - source: ${GPU_RENDER_DEVICE:-/dev/dri/renderD128}
+        target: /dev/dri/renderD128
+        permissions: rwm
     volumes:
-      - ${USERPROFILE}\docker-volumes\frigate-remote\config\config.yml:/config/config.yml
-      - frigate-media:/media/frigate
+      - type: bind
+        source: ${FRIGATE_CONFIG_DIR:?set FRIGATE_CONFIG_DIR}
+        target: /config
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${FRIGATE_RECORDINGS_DIR:?set FRIGATE_RECORDINGS_DIR}
+        target: /media/frigate
+        bind:
+          create_host_path: false
       - /etc/localtime:/etc/localtime:ro
+    tmpfs:
+      - /tmp/cache:size=1000000000
     ports:
-      - "5000:5000"   # web UI / API
-      - "8554:8554"   # go2rtc RTSP restream
-      - "8555:8555/tcp"  # go2rtc WebRTC
-      - "8555:8555/udp"  # go2rtc WebRTC
-
-volumes:
-  frigate-media:
+      - "${WORKSTATION_IP:?set WORKSTATION_IP}:5000:5000"
+      - "${WORKSTATION_IP:?set WORKSTATION_IP}:8971:8971"
+      - "${WORKSTATION_IP:?set WORKSTATION_IP}:8554:8554"
+      - "${WORKSTATION_IP:?set WORKSTATION_IP}:8555:8555/tcp"
+      - "${WORKSTATION_IP:?set WORKSTATION_IP}:8555:8555/udp"
