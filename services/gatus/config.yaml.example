@@ -264,6 +264,7 @@ endpoints:
     client:
       timeout: 20s
     conditions:
+      - "[STATUS] >= 200"
       - "[STATUS] < 400"
     alerts:
       - type: custom
