@@ -1,15 +1,21 @@
 #!/bin/sh
-# Optional deploy hook: the workflow runs this after `docker compose up -d` if
-# the file exists.
-#
-# Reload mounted configs because Compose does not recreate containers for file changes.
 set -u
 
 for c in prometheus alertmanager; do
+  case "$c" in
+    prometheus) port=9090 ;;
+    alertmanager) port=9093 ;;
+  esac
+  # Wait for the process to install its SIGHUP handler.
+  if ! docker exec "$c" wget -q -T 5 -O /dev/null \
+      "http://127.0.0.1:$port/-/ready" >/dev/null 2>&1; then
+    echo "skip reload of $c: not ready; startup reads the current config"
+    continue
+  fi
   if docker kill -s HUP "$c" >/dev/null 2>&1; then
     echo "reloaded $c"
   else
-    echo "$c not running -- it started with the new config"
+    echo "skip reload of $c: signal could not be sent"
   fi
 done
 exit 0
