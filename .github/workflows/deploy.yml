@@ -30,7 +30,7 @@ jobs:
         run: |
           git -C "$TARGET" rev-parse --git-dir >/dev/null 2>&1 || {
             echo "$TARGET is not a git clone -- refusing to touch it." >&2
-            echo "Untracked state lives here: jellyfin/data, homebox/data, matter-hub keys." >&2
+            echo "Untracked state may include Homebox data and Matter Hub keys." >&2
             exit 1
           }
           git -C "$TARGET" diff --quiet && git -C "$TARGET" diff --cached --quiet || {
@@ -82,6 +82,12 @@ jobs:
         run: |
           rc=0
           for s in $(cat "$RUNNER_TEMP/deploy-list"); do
+            case "$s" in
+              frigate-remote|immich-ml-remote|jellyfin|media-stack)
+                echo "skip $s: managed on the Linux workstation"
+                continue
+                ;;
+            esac
             d="$TARGET/services/$s"
             # Default names only. A *.router.yml started here would publish a
             # second vaultwarden against a data path this host does not have.
@@ -98,9 +104,7 @@ jobs:
             # project names, and it would delete them.
             docker compose -f "$f" up -d || rc=1
             # A config-only change does not recreate the container, so a service
-            # that reads its files at start is left running the old ones. sh and
-            # not -x: this repo is authored on Windows and the exec bit does not
-            # survive the round trip.
+            # that reads its files at start is left running the old ones.
             [ -f "$d/deploy-reload.sh" ] && sh "$d/deploy-reload.sh"
             echo "::endgroup::"
           done
