@@ -27,8 +27,8 @@ Minha rede é segmentada em VLANs para isolamento e segurança:
 
 ### 🖥️ Host
 
-* **Debian** - bare metal, Docker direto no host, sem hypervisor
-* **ZFS por SMB** - storage central, em uma máquina separada
+* **Servidor Debian** - Docker para as aplicações principais e o monitoramento
+* **Estação Linux** - Docker para mídia e câmeras, com armazenamento local ZFS compartilhado por SMB
 
 ### 🌐 Rede
 
@@ -40,7 +40,10 @@ Minha rede é segmentada em VLANs para isolamento e segurança:
 
 ## 🐳 Serviços
 
-Todos os serviços rodam via Docker, distribuídos em três hosts:
+O servidor Debian hospeda as aplicações principais, a estação Linux roda
+os serviços de mídia, e o roteador OpenWrt cuida dos serviços de borda.
+
+Nos exemplos de Caddy e Homepage, resolva `media-host.home.arpa` para a estação ou use o hostname local de mídia.
 
 ### Servidor — `10.0.10.3`
 
@@ -52,7 +55,6 @@ Todos os serviços rodam via Docker, distribuídos em três hosts:
 | `homebox` | Controle de inventário |
 | `homepage` | Dashboard |
 | `immich` | Fotos (substituto do Google Photos) |
-| `jellyfin` | Servidor de mídia |
 | `monitoring` | Prometheus + Grafana |
 | `n8n` | Automação |
 | `nextcloud` | Cloud pessoal |
@@ -73,12 +75,18 @@ Todos os serviços rodam via Docker, distribuídos em três hosts:
 Ficam no roteador para que o acesso externo e o cofre sobrevivam a um reboot
 do servidor.
 
-### Estação de trabalho
+### Estação de trabalho Linux
 
 | Serviço | Função |
 | --- | --- |
-| `frigate-remote` | NVR da câmera, fora do servidor |
-| `immich-ml-remote` | Machine learning do Immich, tirado do servidor |
+| [Jellyfin](../services/jellyfin/) | Servidor de mídia com AMD VA-API |
+| [Stack de mídia](../services/media-stack/) | Radarr, Sonarr, Prowlarr, Bazarr e Jellyseerr com qBittorrent nativo |
+| [Frigate](../services/frigate-remote/) | NVR da câmera, fora do servidor |
+| [Immich ML](../services/immich-ml-remote/) | Worker opcional do Immich com AMD ROCm |
+
+O GitHub Actions faz o deploy dos serviços do servidor Debian. Os serviços da
+estação são gerenciados localmente. O [Pocket ID](../services/pocket-id/) é uma
+opção de instalação manual no roteador.
 
 ---
 

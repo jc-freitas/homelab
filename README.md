@@ -39,8 +39,8 @@ My network is segmented into VLANs for isolation and security:
 
 ### 🖥️ Host
 
-* **Debian** - bare metal, Docker straight on the host, no hypervisor
-* **ZFS over SMB** - central storage, on a machine of its own
+* **Debian server** - Docker host for core applications and monitoring
+* **Linux workstation** - Docker host for media and cameras, with local ZFS storage shared over SMB
 
 ### 🌐 Network
 
@@ -52,9 +52,10 @@ My network is segmented into VLANs for isolation and security:
 
 ## 🐳 Services
 
-All services run via Docker, split across three hosts:
+Core applications run on the Debian server, media services run on the Linux
+workstation, and edge services run on the OpenWrt router.
 
-Caddy, Gatus, Homepage and Prometheus include `.example` configurations to adapt before deployment.
+Caddy, Gatus, Homepage and Prometheus include `.example` configurations to adapt before deployment. In the Caddy and Homepage examples, resolve `media-host.home.arpa` to the workstation or replace it with your own media hostname.
 
 ### Server — `10.0.10.3`
 
@@ -66,7 +67,6 @@ Caddy, Gatus, Homepage and Prometheus include `.example` configurations to adapt
 | `homebox` | Inventory tracker |
 | `homepage` | Dashboard |
 | `immich` | Photos (Google Photos replacement) |
-| `jellyfin` | Media server |
 | `monitoring` | Prometheus + Grafana |
 | `n8n` | Automation |
 | `nextcloud` | Personal cloud |
@@ -87,12 +87,18 @@ Caddy, Gatus, Homepage and Prometheus include `.example` configurations to adapt
 
 Kept on the router so external access and the vault survive a server reboot.
 
-### Workstation
+### Linux workstation
 
 | Service | Purpose |
 | --- | --- |
-| `frigate-remote` | NVR for the camera, kept off the server |
-| `immich-ml-remote` | Immich machine learning, offloaded from the server |
+| [Jellyfin](services/jellyfin/) | Media server with AMD VA-API |
+| [Media stack](services/media-stack/) | Radarr, Sonarr, Prowlarr, Bazarr and Jellyseerr with desktop qBittorrent |
+| [Frigate](services/frigate-remote/) | NVR for the camera, kept off the server |
+| [Immich ML](services/immich-ml-remote/) | Optional AMD ROCm worker for Immich |
+
+GitHub Actions deploys the Debian server services. Workstation stacks are
+managed locally. [Pocket ID](services/pocket-id/) is an optional router stack
+with its own setup instructions.
 
 ---
 
