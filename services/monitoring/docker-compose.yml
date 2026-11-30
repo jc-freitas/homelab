@@ -43,7 +43,7 @@ services:
       - monitoring
 
   prometheus:
-    image: prom/prometheus:v3.15.1
+    image: prom/prometheus:v3.16.0
     container_name: prometheus
     restart: unless-stopped
     volumes:
@@ -63,7 +63,7 @@ services:
       - monitoring
 
   alertmanager:
-    image: prom/alertmanager:v0.34.2
+    image: prom/alertmanager:v0.35.1
     container_name: alertmanager
     restart: unless-stopped
     volumes:
