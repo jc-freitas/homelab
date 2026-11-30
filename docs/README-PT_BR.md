@@ -1,109 +1,76 @@
 # 🏠 Homelab
 
-Seja bem-vindo ao projeto do meu homelab!
-Aqui é onde organizo toda a infraestrutura, serviços e automações que rodam localmente com foco em **controle, privacidade e independência**.
+[English](../README.md) · Português (Brasil)
 
-> 💡 A ideia é simples: **parar de depender das Big Techs e rodar tudo em casa.**
+Mantenho este homelab em duas máquinas Linux e um roteador OpenWrt. Aqui rodam
+minhas fotos, arquivos, mídia, automação residencial e monitoramento.
 
----
+## Arquitetura
 
-## 🧭 Arquitetura
-
-![Network Diagram](../diagram.png)
-
-Minha rede é segmentada em VLANs para isolamento e segurança:
-
-| Rede           | Subnet       | Função                      |
-| -------------- | ------------ | --------------------------- |
-| Management     | 10.0.1.0/24  | Acesso administrativo       |
-| Infrastructure | 10.0.10.0/24 | DNS, proxy, storage         |
-| Services       | 10.0.20.0/24 | Aplicações                  |
-| Trusted        | 10.0.30.0/24 | Dispositivos pessoais       |
-| IoT            | 10.0.40.0/24 | Dispositivos IOT            |
-
----
-
-## 🧱 Stack Principal
-
-### 🖥️ Host
-
-* **Servidor Debian** - Docker para as aplicações principais e o monitoramento
-* **Estação Linux** - Docker para mídia e câmeras, com armazenamento local ZFS compartilhado por SMB
-
-### 🌐 Rede
-
-* **OpenWrt** - roteador + firewall
-* **AdGuard Home** - DNS + bloqueio de anúncios
-* **WireGuard** - roteia todo o tráfego da VLAN Trusted para uma VPN
-
----
-
-## 🐳 Serviços
-
-O servidor Debian hospeda as aplicações principais, a estação Linux roda
-os serviços de mídia, e o roteador OpenWrt cuida dos serviços de borda.
-
-Nos exemplos de Caddy e Homepage, resolva `media-host.home.arpa` para a estação ou use o hostname local de mídia.
-
-### Servidor — `10.0.10.3`
-
-| Serviço | Função |
+| Host | Função |
 | --- | --- |
-| `evolution-api` | API Código Aberto para o WhatsApp |
-| `gitea` | Git auto-hospedado |
-| `homeassistant` | Automação residencial |
-| `homebox` | Controle de inventário |
-| `homepage` | Dashboard |
-| `immich` | Fotos (substituto do Google Photos) |
-| `monitoring` | Prometheus + Grafana |
-| `n8n` | Automação |
-| `nextcloud` | Cloud pessoal |
-| `paperless-ngx` | Digitalização e OCR de documentos |
-| `redis-shared` | Instância Redis compartilhada |
-| `rsshub` | Gerador de feeds RSS |
-| `searxng` | Metabuscador |
+| **Servidor Debian** | Roda as aplicações principais, os bancos de dados, o MQTT e o monitoramento em Docker. Monta o armazenamento compartilhado via SMB. |
+| **Estação CachyOS** | Hospeda o armazenamento ZFS e compartilha os arquivos via SMB. Roda Jellyfin, a stack de mídia e Frigate com decodificação por hardware AMD. O qBittorrent roda no desktop. |
+| **Roteador OpenWrt** | Cuida do roteamento, das VLANs, do firewall e do WireGuard. Hospeda AdGuard Home, Caddy, Cloudflare Tunnel, Gatus e Vaultwarden. |
 
-### Roteador — `10.0.10.1` (OpenWrt)
+```mermaid
+flowchart LR
+    Internet --> Tunnel["Cloudflare Tunnel"]
+    Clients["Clientes da rede local"] --> Proxy["Caddy no OpenWrt"]
+    Tunnel --> Proxy
+    Proxy --> Server["Debian · aplicações e bancos"]
+    Proxy --> Workstation["CachyOS · mídia, câmeras e ZFS"]
+    Server -->|SMB| Workstation
+```
 
-| Serviço | Função |
+A rede é dividida em VLANs de gerenciamento, infraestrutura, serviços,
+dispositivos confiáveis e IoT. O Caddy encaminha requisições aos dois hosts Linux.
+Apenas as rotas selecionadas são publicadas pelo Cloudflare Tunnel. Os serviços
+do roteador podem continuar rodando com qualquer um dos hosts Linux desligado.
+Os serviços do Debian que usam SMB dependem da estação e do armazenamento dela.
+
+## Serviços
+
+| Host | Serviços neste repositório |
 | --- | --- |
-| `caddy` | Proxy reverso — `docker-compose.router.yml` |
-| `cloudflared` | Tunnel para acesso externo — `docker-compose.router.yml` |
-| `gatus` | Monitoramento de disponibilidade — `docker-compose.router.yml` |
-| `vaultwarden` | Gerenciador de senhas |
+| **Debian · web e automação** | [Gitea](../services/gitea/), [Home Assistant, Mosquitto, Node-RED e Matter Hub](../services/homeassistant/), [Homebox](../services/homebox/), [Homepage](../services/homepage/), [n8n](../services/n8n/) |
+| **Debian · arquivos e bibliotecas** | [Immich](../services/immich/) para fotos, [Nextcloud](../services/nextcloud/) para arquivos e [Paperless-ngx](../services/paperless-ngx/) para documentos digitalizados |
+| **Debian · APIs e monitoramento** | [9Router e Headroom](../services/9router/), [Evolution API](../services/evolution-api/), [RSSHub](../services/rsshub/), [SearXNG](../services/searxng/), [Redis compartilhado](../services/redis-shared/), [Prometheus, Grafana e Alertmanager](../services/monitoring/) |
+| **CachyOS · mídia e câmeras** | [Jellyfin](../services/jellyfin/), [Radarr, Sonarr, Prowlarr, Bazarr e Jellyseerr](../services/media-stack/), [Frigate](../services/frigate-remote/) |
+| **OpenWrt · rede e acesso** | [Caddy](../services/caddy/), [Cloudflare Tunnel](../services/cloudflared/), [Gatus](../services/gatus/), [Vaultwarden](../services/vaultwarden/), [controle do LED RGB via Home Assistant](../services/router-rgb/) |
 
-Ficam no roteador para que o acesso externo e o cofre sobrevivam a um reboot
-do servidor.
+O [Immich ML](../services/immich-ml-remote/) é um worker opcional na estação,
+com AMD ROCm. Use a mesma versão que o servidor Immich. O
+[Pocket ID](../services/pocket-id/) é um provedor OIDC opcional no roteador.
 
-### Estação de trabalho Linux
+Na estação, Radarr, Sonarr e qBittorrent usam a mesma árvore de mídia no ZFS,
+o que permite importar por hard link. O Jellyfin usa a rede Docker da stack
+de mídia. Suba a [stack de mídia](../services/media-stack/) primeiro e deixe as
+montagens externas disponíveis antes de iniciar o
+[Jellyfin](../services/jellyfin/).
 
-| Serviço | Função |
-| --- | --- |
-| [Jellyfin](../services/jellyfin/) | Servidor de mídia com AMD VA-API |
-| [Stack de mídia](../services/media-stack/) | Radarr, Sonarr, Prowlarr, Bazarr e Jellyseerr com qBittorrent nativo |
-| [Frigate](../services/frigate-remote/) | NVR da câmera, fora do servidor |
-| [Immich ML](../services/immich-ml-remote/) | Worker opcional do Immich com AMD ROCm |
+## Deploy
 
-O GitHub Actions faz o deploy dos serviços do servidor Debian. Os serviços da
-estação são gerenciados localmente. O [Pocket ID](../services/pocket-id/) é uma
-opção de instalação manual no roteador.
+1. Escolha o serviço para o host certo. Quando houver `.env.example`, copie
+   para `.env`, preencha os valores locais e crie os diretórios usados nas
+   montagens.
+2. Adapte os exemplos de Caddy, Gatus, Homepage e Prometheus. Configure
+   `media-host.home.arpa` para resolver para a estação ou substitua o nome
+   nos exemplos do Caddy e do Homepage.
+3. Na pasta do serviço, valide com `docker compose config --quiet`. Para os
+   serviços do roteador, passe o arquivo correspondente com `-f`, como
+   `docker-compose.router.yml`.
 
----
+O [workflow de deploy](../.github/workflows/deploy.yml) roda em um runner Linux
+próprio quando os arquivos dos serviços mudam na `main`. Ele sincroniza o
+checkout do Debian e sobe os serviços afetados. Também aceita uma lista de
+serviços no disparo manual. Os serviços do OpenWrt e da estação são gerenciados
+nos próprios hosts.
 
-## 🚀 Objetivos
+Este repositório público reúne definições Compose, exemplos e instruções.
+O inventário real da rede, as credenciais, as unidades de recuperação e os dados
+persistentes são gerenciados à parte.
 
-* [x] Infraestrutura local completa
-* [x] Substituir serviços cloud
-* [x] Automação de deploy
-* [ ] Melhorar observabilidade (Prometheus/Grafana)
+## Licença
 
----
-
-> "Se você não está pagando pelo produto, você é o produto."
-
----
-
-## 📜 Licença
-
-Este projeto está licenciado sob a Licença MIT.
-Sinta-se à vontade para utilizar este repositório como base para o seu próprio homelab.
+[MIT](../LICENSE)

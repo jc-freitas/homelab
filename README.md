@@ -1,121 +1,74 @@
 # 🏠 Homelab
-🇺🇸 English | [🇧🇷 Português (BR)](./docs/README-PT_BR.md)
 
-![Status](https://img.shields.io/badge/status-active-success)
-![Self-Hosted](https://img.shields.io/badge/self--hosted-yes-blue)
-![Docker](https://img.shields.io/badge/dockerized-yes-2496ED?logo=docker&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-green)
+English · [Português (Brasil)](docs/README-PT_BR.md)
 
-![Debian](https://img.shields.io/badge/Debian-host-A81D33?logo=debian&logoColor=white)
-![OpenWrt](https://img.shields.io/badge/OpenWrt-router-00B5E2?logo=openwrt&logoColor=white)
-![WireGuard](https://img.shields.io/badge/WireGuard-VPN-88171A?logo=wireguard&logoColor=white)
-![Cloudflare](https://img.shields.io/badge/Cloudflare-Tunnel-F38020?logo=cloudflare&logoColor=white)
+I run this homelab on two Linux machines and an OpenWrt router. It keeps
+photos, files, media, home automation and monitoring under my control.
 
+## Architecture
 
-Welcome to my homelab project!
-This is where I organize all the infrastructure, services, and automations that run locally with a focus on **control, privacy, and independence**.
-
-> 💡 The idea is simple: **stop relying on Big Tech and run everything at home.**
-
----
-
-## 🧭 Architecture
-
-![Network Diagram](./diagram.png)
-
-My network is segmented into VLANs for isolation and security:
-
-| Network        | Subnet       | Function                    |
-| -------------- | ------------ | --------------------------- |
-| Management     | 10.0.1.0/24  | Administrative access       |
-| Infrastructure | 10.0.10.0/24 | DNS, proxy, storage         |
-| Services       | 10.0.20.0/24 | Applications                |
-| Trusted        | 10.0.30.0/24 | Personal devices            |
-| IoT            | 10.0.40.0/24 | IoT devices                 |
-
----
-
-## 🧱 Core Stack
-
-### 🖥️ Host
-
-* **Debian server** - Docker host for core applications and monitoring
-* **Linux workstation** - Docker host for media and cameras, with local ZFS storage shared over SMB
-
-### 🌐 Network
-
-* **OpenWrt** - Router + Firewall
-* **AdGuard Home** - DNS + Ad blocking
-* **WireGuard** - Routes all traffic from the Trusted VLAN to a VPN
-
----
-
-## 🐳 Services
-
-Core applications run on the Debian server, media services run on the Linux
-workstation, and edge services run on the OpenWrt router.
-
-Caddy, Gatus, Homepage and Prometheus include `.example` configurations to adapt before deployment. In the Caddy and Homepage examples, resolve `media-host.home.arpa` to the workstation or replace it with your own media hostname.
-
-### Server — `10.0.10.3`
-
-| Service | Purpose |
+| Host | Role |
 | --- | --- |
-| `evolution-api` | Open source WhatsApp API |
-| `gitea` | Self-hosted git |
-| `homeassistant` | Home automation |
-| `homebox` | Inventory tracker |
-| `homepage` | Dashboard |
-| `immich` | Photos (Google Photos replacement) |
-| `monitoring` | Prometheus + Grafana |
-| `n8n` | Automation |
-| `nextcloud` | Personal cloud |
-| `paperless-ngx` | Document scanning and OCR |
-| `redis-shared` | Shared Redis instance |
-| `rsshub` | RSS feed generator |
-| `searxng` | Metasearch engine |
+| **Debian server** | Runs the core applications, databases, MQTT and monitoring in Docker. Mounts shared storage over SMB. |
+| **CachyOS workstation** | Owns the ZFS storage and exports it over SMB. Runs Jellyfin, the media stack and Frigate with AMD hardware decoding. qBittorrent runs on the desktop. |
+| **OpenWrt router** | Handles routing, VLANs, firewall rules and WireGuard. Hosts AdGuard Home, Caddy, Cloudflare Tunnel, Gatus and Vaultwarden. |
 
-### Router — `10.0.10.1` (OpenWrt)
+```mermaid
+flowchart LR
+    Internet --> Tunnel["Cloudflare Tunnel"]
+    Clients["LAN clients"] --> Proxy["Caddy on OpenWrt"]
+    Tunnel --> Proxy
+    Proxy --> Server["Debian · apps and databases"]
+    Proxy --> Workstation["CachyOS · media, cameras and ZFS"]
+    Server -->|SMB| Workstation
+```
 
-| Service | Purpose |
+Management, infrastructure, services, trusted clients and IoT each have their
+own VLAN. Caddy routes requests to services on both Linux hosts. Only selected
+routes are published through Cloudflare Tunnel. The router's own services can
+keep running when either Linux host is offline. Services on Debian that need SMB
+depend on the workstation and its storage.
+
+## Services
+
+| Host | Services in this repository |
 | --- | --- |
-| `caddy` | Reverse proxy — `docker-compose.router.yml` |
-| `cloudflared` | Tunnel for external access — `docker-compose.router.yml` |
-| `gatus` | Uptime monitoring — `docker-compose.router.yml` |
-| `vaultwarden` | Password manager |
-| [router-rgb](services/router-rgb/) | Native OpenWrt RGB LED control through Home Assistant |
+| **Debian · web and automation** | [Gitea](services/gitea/), [Home Assistant, Mosquitto, Node-RED and Matter Hub](services/homeassistant/), [Homebox](services/homebox/), [Homepage](services/homepage/), [n8n](services/n8n/) |
+| **Debian · files and media libraries** | [Immich](services/immich/) for photos, [Nextcloud](services/nextcloud/) for files and [Paperless-ngx](services/paperless-ngx/) for scanned documents |
+| **Debian · APIs and monitoring** | [9Router and Headroom](services/9router/), [Evolution API](services/evolution-api/), [RSSHub](services/rsshub/), [SearXNG](services/searxng/), [shared Redis](services/redis-shared/), [Prometheus, Grafana and Alertmanager](services/monitoring/) |
+| **CachyOS · media and cameras** | [Jellyfin](services/jellyfin/), [Radarr, Sonarr, Prowlarr, Bazarr and Jellyseerr](services/media-stack/), [Frigate](services/frigate-remote/) |
+| **OpenWrt · network and access** | [Caddy](services/caddy/), [Cloudflare Tunnel](services/cloudflared/), [Gatus](services/gatus/), [Vaultwarden](services/vaultwarden/), [router RGB control through Home Assistant](services/router-rgb/) |
 
-Kept on the router so external access and the vault survive a server reboot.
+[Immich ML](services/immich-ml-remote/) is an optional AMD ROCm worker for the
+workstation. Match its version to the Immich server. [Pocket ID](services/pocket-id/)
+is an optional OIDC provider for the router.
 
-### Linux workstation
+On the workstation, Radarr, Sonarr and desktop qBittorrent use the same ZFS media
+tree so imports can use hard links. Jellyfin joins the media stack's Docker
+network. Start the [media stack](services/media-stack/) before
+[Jellyfin](services/jellyfin/) and make any external library mounts available
+before starting the player.
 
-| Service | Purpose |
-| --- | --- |
-| [Jellyfin](services/jellyfin/) | Media server with AMD VA-API |
-| [Media stack](services/media-stack/) | Radarr, Sonarr, Prowlarr, Bazarr and Jellyseerr with desktop qBittorrent |
-| [Frigate](services/frigate-remote/) | NVR for the camera, kept off the server |
-| [Immich ML](services/immich-ml-remote/) | Optional AMD ROCm worker for Immich |
+## Deployment
 
-GitHub Actions deploys the Debian server services. Workstation stacks are
-managed locally. [Pocket ID](services/pocket-id/) is an optional router stack
-with its own setup instructions.
+1. Pick the service for the intended host. Copy its `.env.example` to `.env` if
+   provided, fill in local values, and create the required bind-mount directories.
+2. Adapt the example configurations for Caddy, Gatus, Homepage and Prometheus.
+   Set `media-host.home.arpa` to resolve to the workstation or replace it in both
+   the Caddy and Homepage examples.
+3. From the service directory, run `docker compose config --quiet` to check the
+   configuration. Use the appropriate `-f` option for a router file such as
+   `docker-compose.router.yml`.
 
----
+The [deploy workflow](.github/workflows/deploy.yml) runs on a self-hosted Linux
+runner when service files change on `main`. The runner updates its Debian checkout
+and starts the affected server stacks. It also accepts a service list through
+manual dispatch. OpenWrt and workstation services are managed on their own hosts.
 
-## 🚀 Goals
+This public repository holds reusable Compose definitions, examples and setup
+notes. The live network inventory, credentials, host-specific recovery units
+and persistent state are managed separately.
 
-* [x] Complete local infrastructure
-* [x] Replace cloud services
-* [x] Deployment automation
-* [ ] Improve observability (Prometheus/Grafana)
+## License
 
----
-
-> "If you aren't paying for the product, you are the product."
-
----
-
-## 📜 License
-
-This project is licensed under the MIT License.
-Feel free to use this repository as a foundation for your own homelab.
+[MIT](LICENSE)
