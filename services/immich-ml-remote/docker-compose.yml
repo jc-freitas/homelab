@@ -1,15 +1,24 @@
-# Runs on the PC under Docker Desktop, not on the server. The tag has to match
-# immich-server or the server refuses to start -- see README.md.
-
+name: immich-ml-remote
 services:
   immich-machine-learning:
     container_name: immich_machine_learning
-    image: ghcr.io/immich-app/immich-machine-learning:v3.2.2
+    image: ghcr.io/immich-app/immich-machine-learning:v3.2.2-rocm
+    devices:
+      - /dev/kfd:/dev/kfd
+      - source: ${GPU_RENDER_DEVICE:-/dev/dri/renderD128}
+        target: /dev/dri/renderD128
+        permissions: rwm
+    group_add:
+      - "${RENDER_GID:?set RENDER_GID}"
+      - "${VIDEO_GID:?set VIDEO_GID}"
+    environment:
+      ROCR_VISIBLE_DEVICES: "0"
     volumes:
-      - model-cache:/cache
+      - type: bind
+        source: ${IMMICH_ML_CACHE_DIR:?set IMMICH_ML_CACHE_DIR}
+        target: /cache
+        bind:
+          create_host_path: false
     restart: unless-stopped
     ports:
-      - "3003:3003"
-
-volumes:
-  model-cache:
+      - "${WORKSTATION_IP:?set WORKSTATION_IP}:3003:3003"
