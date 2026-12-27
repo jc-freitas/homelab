@@ -1,115 +1,41 @@
 # 🏠 Homelab
-🇺🇸 English | [🇧🇷 Português (BR)](./docs/README-PT_BR.md)
 
-![Status](https://img.shields.io/badge/status-active-success)
-![Self-Hosted](https://img.shields.io/badge/self--hosted-yes-blue)
-![Docker](https://img.shields.io/badge/dockerized-yes-2496ED?logo=docker&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-green)
+[🇧🇷 Português (BR)](./docs/README-PT_BR.md)
 
-![Debian](https://img.shields.io/badge/Debian-host-A81D33?logo=debian&logoColor=white)
-![OpenWrt](https://img.shields.io/badge/OpenWrt-router-00B5E2?logo=openwrt&logoColor=white)
-![WireGuard](https://img.shields.io/badge/WireGuard-VPN-88171A?logo=wireguard&logoColor=white)
-![Cloudflare](https://img.shields.io/badge/Cloudflare-Tunnel-F38020?logo=cloudflare&logoColor=white)
+Infrastructure, services, and automation for my self-hosted home network. The project focuses on local control, privacy, and maintainable deployments.
 
+![Logical network diagram](./diagram.png)
 
-Welcome to my homelab project!
-This is where I organize all the infrastructure, services, and automations that run locally with a focus on **control, privacy, and independence**.
+[Edit the network diagram in diagrams.net](./diagram.drawio)
 
-> 💡 The idea is simple: **stop relying on Big Tech and run everything at home.**
+## Architecture
 
----
+The network is segmented into VLANs to separate administrative access, infrastructure, applications, personal devices, and IoT.
 
-## 🧭 Architecture
+| VLAN | Network | Purpose |
+| --- | --- | --- |
+| 1 | Management | Administrative access |
+| 10 | Infrastructure | Network infrastructure |
+| 20 | Services | Applications |
+| 30 | Trusted | Personal devices |
+| 40 | IoT | Connected devices |
 
-![Network Diagram](./diagram.png)
+OpenWrt provides routing and firewall rules. AdGuard Home handles DNS filtering, and WireGuard routes the Trusted network through a VPN. A Debian server runs application containers. A Linux workstation provides ZFS storage over SMB and hosts GPU-dependent workloads.
 
-My network is segmented into VLANs for isolation and security:
+## Services
 
-| Network        | Subnet       | Function                    |
-| -------------- | ------------ | --------------------------- |
-| Management     | 10.0.1.0/24  | Administrative access       |
-| Infrastructure | 10.0.10.0/24 | DNS, proxy, storage         |
-| Services       | 10.0.20.0/24 | Applications                |
-| Trusted        | 10.0.30.0/24 | Personal devices            |
-| IoT            | 10.0.40.0/24 | IoT devices                 |
-
----
-
-## 🧱 Core Stack
-
-### 🖥️ Host
-
-* **Debian** - bare metal, Docker straight on the host, no hypervisor
-* **ZFS over SMB** - central storage, on a machine of its own
-
-### 🌐 Network
-
-* **OpenWrt** - Router + Firewall
-* **AdGuard Home** - DNS + Ad blocking
-* **WireGuard** - Routes all traffic from the Trusted VLAN to a VPN
-
----
-
-## 🐳 Services
-
-All services run via Docker, split across three hosts:
-
-Caddy, Gatus, Homepage and Prometheus include `.example` configurations to adapt before deployment.
-
-### Server — `10.0.10.3`
-
-| Service | Purpose |
+| Host | Services |
 | --- | --- |
-| `evolution-api` | Open source WhatsApp API |
-| `gitea` | Self-hosted git |
-| `homeassistant` | Home automation |
-| `homebox` | Inventory tracker |
-| `homepage` | Dashboard |
-| `immich` | Photos (Google Photos replacement) |
-| `jellyfin` | Media server |
-| `monitoring` | Prometheus + Grafana |
-| `n8n` | Automation |
-| `nextcloud` | Personal cloud |
-| `paperless-ngx` | Document scanning and OCR |
-| `redis-shared` | Shared Redis instance |
-| `rsshub` | RSS feed generator |
-| `searxng` | Metasearch engine |
+| Debian server | Gitea, Home Assistant, Homebox, Homepage, Immich, Evolution API, n8n, Nextcloud, Paperless-ngx, Prometheus, Grafana, Redis, RSSHub, SearXNG |
+| OpenWrt router | Caddy, Cloudflare Tunnel, Gatus, Vaultwarden |
+| Linux workstation | Jellyfin, Frigate, Immich machine learning, ZFS and SMB |
 
-### Router — `10.0.10.1` (OpenWrt)
+The diagram describes service placement. Individual service availability depends on the host and its configuration. Router services are kept separate from the server so they can continue operating during server maintenance.
 
-| Service | Purpose |
-| --- | --- |
-| `caddy` | Reverse proxy — `docker-compose.router.yml` |
-| `cloudflared` | Tunnel for external access — `docker-compose.router.yml` |
-| `gatus` | Uptime monitoring — `docker-compose.router.yml` |
-| `vaultwarden` | Password manager |
-| [router-rgb](services/router-rgb/) | Native OpenWrt RGB LED control through Home Assistant |
+## Deployment
 
-Kept on the router so external access and the vault survive a server reboot.
+The server deployment workflow selects only approved server services. Workstation and router workloads are managed separately. Example configuration files must be adapted locally before deployment. Keep credentials and host-specific configuration outside the repository.
 
-### Workstation
+## License
 
-| Service | Purpose |
-| --- | --- |
-| `frigate-remote` | NVR for the camera, kept off the server |
-| `immich-ml-remote` | Immich machine learning, offloaded from the server |
-
----
-
-## 🚀 Goals
-
-* [x] Complete local infrastructure
-* [x] Replace cloud services
-* [x] Deployment automation
-* [ ] Improve observability (Prometheus/Grafana)
-
----
-
-> "If you aren't paying for the product, you are the product."
-
----
-
-## 📜 License
-
-This project is licensed under the MIT License.
-Feel free to use this repository as a foundation for your own homelab.
+This project is licensed under the MIT License. You can use it as a foundation for your own homelab.
