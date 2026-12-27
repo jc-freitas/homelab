@@ -1,0 +1,41 @@
+name: Deploy Vaultwarden on OpenWrt
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homelab-openwrt-vaultwarden
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, homelab]
+    timeout-minutes: 30
+    steps:
+      - name: Deploy the Vaultwarden version from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROUTER_HOST: ${{ secrets.OPENWRT_DEPLOY_HOST }}
+          ROUTER_KEY: ${{ secrets.OPENWRT_DEPLOY_KEY }}
+          ROUTER_HOST_KEY: ${{ secrets.OPENWRT_DEPLOY_HOST_KEY }}
+        run: |
+          set -eu
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -r -- "$work"' EXIT
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H 'Accept: application/vnd.github.raw+json' \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/services/vaultwarden/docker-compose.router.yml?ref=$GITHUB_SHA" \
+            > "$work/compose"
+          version=$(sed -n 's/^    image: vaultwarden\/server:\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' "$work/compose")
+          printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+          printf '%s\n' "$ROUTER_KEY" > "$work/key"
+          printf '%s\n' "$ROUTER_HOST_KEY" > "$work/known_hosts"
+          ssh -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" \
+            "root@$ROUTER_HOST" "deploy-vaultwarden $version"
