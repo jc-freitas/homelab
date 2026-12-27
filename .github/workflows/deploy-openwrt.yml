@@ -19,9 +19,6 @@ jobs:
       - name: Deploy the Vaultwarden version from main
         env:
           GH_TOKEN: ${{ github.token }}
-          ROUTER_HOST: ${{ secrets.OPENWRT_DEPLOY_HOST }}
-          ROUTER_KEY: ${{ secrets.OPENWRT_DEPLOY_KEY }}
-          ROUTER_HOST_KEY: ${{ secrets.OPENWRT_DEPLOY_HOST_KEY }}
         run: |
           set -eu
           umask 077
@@ -34,8 +31,6 @@ jobs:
             > "$work/compose"
           version=$(sed -n 's/^    image: vaultwarden\/server:\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' "$work/compose")
           printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
-          printf '%s\n' "$ROUTER_KEY" > "$work/key"
-          printf '%s\n' "$ROUTER_HOST_KEY" > "$work/known_hosts"
-          ssh -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes \
-            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" \
-            "root@$ROUTER_HOST" "deploy-vaultwarden $version"
+          ssh -i /home/deploy/.ssh/openwrt-vaultwarden -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/home/deploy/.ssh/openwrt-vaultwarden.known_hosts \
+            root@10.0.20.1 "deploy-vaultwarden $version"
