@@ -38,7 +38,7 @@ services:
 
   intelbras-bridge:
     container_name: intelbras-bridge
-    build: https://github.com/jc-freitas/MiboMQTT.git#c21e4d0277064973e5b8976aeda33cd10b7601b8
+    build: https://github.com/jc-freitas/MiboMQTT.git#03833764aaf2a8a0d9793504df403302d2842376
     restart: unless-stopped
     depends_on:
       - mosquitto
