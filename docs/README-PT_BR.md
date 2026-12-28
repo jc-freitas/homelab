@@ -59,7 +59,7 @@ Caddy, Gatus, Homepage e Prometheus incluem configurações `.example` para adap
 | `node-red` | Fluxos visuais de automação |
 | `mosquitto` | Broker MQTT |
 | `matter-hub` | Integração Matter |
-| `intelbras-bridge` | Conecta a iluminação Intelbras MLS 4100 ao Home Assistant pela nuvem do fabricante e pelo MQTT local. Permite controlar liga/desliga, brilho e cor. |
+| [MiboMQTT](https://github.com/jc-freitas/MiboMQTT) | Conecta a iluminação Intelbras MLS 4100 ao Home Assistant pela nuvem do fabricante e pelo MQTT local. Permite controlar liga/desliga, brilho e cor. |
 | `homebox` | Controle de inventário |
 | `homepage` | Dashboard |
 | `immich` | Fotos (substituto do Google Photos) |
@@ -71,7 +71,7 @@ Caddy, Gatus, Homepage e Prometheus incluem configurações `.example` para adap
 | `rsshub` | Gerador de feeds RSS |
 | `searxng` | Metabuscador |
 
-A implementação e as credenciais da bridge são mantidas em ambiente privado e ficam fora deste repositório.
+O serviço MiboMQTT é construído a partir do repositório público. As credenciais da conta e a configuração local do MQTT ficam fora deste repositório.
 
 ### 🌐 Roteador (OpenWrt)
 
