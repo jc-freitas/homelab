@@ -81,7 +81,7 @@ O serviço MiboMQTT é construído a partir do repositório público. As credenc
 | `cloudflared` | Tunnel para acesso externo (`docker-compose.router.yml`) |
 | `gatus` | Monitoramento de disponibilidade (`docker-compose.router.yml`) |
 | `vaultwarden` | Gerenciador de senhas |
-| [router-rgb](../services/router-rgb/) | Controle do LED RGB do OpenWrt pelo Home Assistant |
+| [openwrt-rgb-mqtt](https://github.com/jc-freitas/openwrt-rgb-mqtt) | Controle do LED RGB do OpenWrt pelo Home Assistant |
 
 Os serviços do roteador ficam separados para que o acesso externo e o cofre sobrevivam a um reboot do servidor.
 

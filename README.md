@@ -93,7 +93,7 @@ The MiboMQTT service builds from its public repository. Account credentials and 
 | `cloudflared` | Tunnel for external access (`docker-compose.router.yml`) |
 | `gatus` | Uptime monitoring (`docker-compose.router.yml`) |
 | `vaultwarden` | Password manager |
-| [router-rgb](services/router-rgb/) | Native OpenWrt RGB LED control through Home Assistant |
+| [openwrt-rgb-mqtt](https://github.com/jc-freitas/openwrt-rgb-mqtt) | Native OpenWrt RGB LED control through Home Assistant |
 
 Router services are kept separate so external access and the vault can survive a server reboot.
 

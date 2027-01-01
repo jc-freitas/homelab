@@ -1,3 +1,0 @@
-*.sh text eol=lf
-*.init text eol=lf
-config.example text eol=lf
