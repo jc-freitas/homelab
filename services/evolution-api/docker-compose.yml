@@ -1,7 +1,7 @@
 services:
   api:
     container_name: evolution_api
-    image: evoapicloud/evolution-api:v2.3.8
+    image: evoapicloud/evolution-api:v2.4.0
     restart: always
     depends_on:
       - evolution-postgres
